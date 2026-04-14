@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>現金管理</title>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --border: #e0e0e5;
+      --text: #1c1c1e;
+      --sub: #8e8e93;
+      --blue: #007aff;
+      --green: #34c759;
+      --red: #ff3b30;
+      --yellow: #ff9500;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, 'Helvetica Neue', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .section { margin: 20px 16px 0; }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--sub);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0 4px;
+      margin-bottom: 8px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    /* 券種行 */
+    .denom-row {
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      height: 52px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .denom-row:last-child { border-bottom: none; }
+
+    .denom-label {
+      width: 86px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .denom-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .tag-bill { background: #fff3cd; color: #856404; }
+    .tag-coin { background: #d1ecf1; color: #0c5460; }
+
+    .denom-input-wrap { flex: 1; position: relative; }
+
+    .denom-input {
+      width: 100%;
+      padding: 8px 36px 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      text-align: right;
+      background: #f9f9fb;
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .denom-input:focus { border-color: var(--blue); background: #fff; }
+
+    .denom-input-unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.8rem;
+      color: var(--sub);
+      pointer-events: none;
+    }
+
+    .denom-subtotal {
+      width: 90px;
+      text-align: right;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    /* 合計 */
+    .total-card {
+      background: var(--blue);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,122,255,0.25);
+    }
+    .total-card .label { font-size: 0.85rem; color: rgba(255,255,255,0.8); margin-bottom: 4px; }
+    .total-card .amount { font-size: 2rem; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
+
+    /* 帳簿 */
+    .ledger-row {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      gap: 12px;
+    }
+    .ledger-row label {
+      font-size: 0.95rem;
+      color: var(--sub);
+      white-space: nowrap;
+      width: 70px;
+      flex-shrink: 0;
+    }
+    .ledger-input-wrap { flex: 1; position: relative; }
+    .ledger-input {
+      width: 100%;
+      padding: 10px 28px 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 1.05rem;
+      text-align: right;
+      background: #f9f9fb;
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .ledger-input:focus { border-color: var(--blue); background: #fff; }
+    .ledger-input-unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.85rem;
+      color: var(--sub);
+      pointer-events: none;
+    }
+
+    /* 過不足 */
+    #diff-banner {
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: background 0.3s;
+    }
+    #diff-banner.balanced { background: var(--green); }
+    #diff-banner.surplus  { background: var(--yellow); }
+    #diff-banner.shortage { background: var(--red); }
+    #diff-banner.waiting  { background: #c7c7cc; }
+    #diff-banner .diff-label { font-size: 0.9rem; font-weight: 600; color: rgba(255,255,255,0.9); }
+    #diff-banner .diff-amount { font-size: 1.5rem; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+
+    /* ボタン群 */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .btn:active { opacity: 0.7; }
+
+    .btn-save {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-reset {
+      background: var(--card);
+      color: var(--red);
+    }
+
+    /* 前回の記録 */
+    #history-section { display: none; }
+
+    .history-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px 0;
+    }
+
+    .history-header .hist-date {
+      font-size: 0.82rem;
+      color: var(--sub);
+    }
+
+    .history-header .hist-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      color: #fff;
+    }
+    .badge-balanced { background: var(--green); }
+    .badge-surplus   { background: var(--yellow); }
+    .badge-shortage  { background: var(--red); }
+
+    .history-body {
+      padding: 10px 16px 14px;
+    }
+
+    .history-body .hist-total {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .history-body .hist-meta {
+      font-size: 0.85rem;
+      color: var(--sub);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hist-detail-toggle {
+      text-align: center;
+      padding: 8px;
+      font-size: 0.82rem;
+      color: var(--blue);
+      cursor: pointer;
+      border-top: 1px solid var(--border);
+      user-select: none;
+    }
+
+    .hist-detail {
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: none;
+    }
+
+    .hist-detail.open { display: block; }
+
+    .hist-denom-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 0.88rem;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .hist-denom-row:last-child { border-bottom: none; }
+    .hist-denom-row .hd-name { color: var(--sub); }
+    .hist-denom-row .hd-qty  { color: var(--text); }
+    .hist-denom-row .hd-sub  { font-weight: 600; color: var(--text); min-width: 80px; text-align: right; }
+
+    /* toast */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 24px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<header><h1>💴 現金管理</h1></header>
+
+<!-- 過不足バナー -->
+<div class="section">
+  <div id="diff-banner" class="waiting">
+    <span class="diff-label" id="diff-label-text">帳簿金額を入力してください</span>
+    <span class="diff-amount" id="diff-amount-text">—</span>
+  </div>
+</div>
+
+<!-- 現金合計 -->
+<div class="section">
+  <div class="section-title">現金合計</div>
+  <div class="total-card">
+    <div class="label">実在高</div>
+    <div class="amount" id="grand-total">¥0</div>
+  </div>
+</div>
+
+<!-- 帳簿金額 -->
+<div class="section">
+  <div class="section-title">帳簿金額</div>
+  <div class="card">
+    <div class="ledger-row">
+      <label>帳簿残高</label>
+      <div class="ledger-input-wrap">
+        <input type="number" class="ledger-input" id="ledger" placeholder="0" min="0" inputmode="numeric" oninput="calcDiff()" />
+        <span class="ledger-input-unit">円</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 券種入力 -->
+<div class="section">
+  <div class="section-title">券種別枚数</div>
+  <div class="card">
+    <div class="denom-row">
+      <span class="denom-label">10,000円<span class="denom-tag tag-bill">紙幣</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="10000" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="10000">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">5,000円<span class="denom-tag tag-bill">紙幣</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="5000" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="5000">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">2,000円<span class="denom-tag tag-bill">紙幣</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="2000" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="2000">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">1,000円<span class="denom-tag tag-bill">紙幣</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="1000" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="1000">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">500円<span class="denom-tag tag-coin">硬貨</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="500" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="500">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">100円<span class="denom-tag tag-coin">硬貨</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="100" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="100">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">50円<span class="denom-tag tag-coin">硬貨</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="50" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="50">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">10円<span class="denom-tag tag-coin">硬貨</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="10" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="10">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">5円<span class="denom-tag tag-coin">硬貨</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="5" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="5">¥0</span>
+    </div>
+    <div class="denom-row">
+      <span class="denom-label">1円<span class="denom-tag tag-coin">硬貨</span></span>
+      <div class="denom-input-wrap">
+        <input type="number" class="denom-input" data-unit="1" placeholder="0" min="0" inputmode="numeric" />
+        <span class="denom-input-unit">枚</span>
+      </div>
+      <span class="denom-subtotal" data-sub="1">¥0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ボタン -->
+<div class="section">
+  <div class="btn-row">
+    <button class="btn btn-save" onclick="saveRecord()">記録する</button>
+    <button class="btn btn-reset" onclick="resetAll()">リセット</button>
+  </div>
+</div>
+
+<!-- 前回の記録 -->
+<div class="section" id="history-section">
+  <div class="section-title">前回の記録</div>
+  <div class="history-card" id="history-card"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const DENOMS = [10000, 5000, 2000, 1000, 500, 100, 50, 10, 5, 1];
+  const DENOM_NAMES = {
+    10000:'10,000円', 5000:'5,000円', 2000:'2,000円', 1000:'1,000円',
+    500:'500円', 100:'100円', 50:'50円', 10:'10円', 5:'5円', 1:'1円'
+  };
+  const LS_KEY = 'cash_mgmt_last_record';
+
+  const denomInputs = document.querySelectorAll('.denom-input');
+
+  denomInputs.forEach(input => {
+    input.addEventListener('input', () => {
+      const unit = parseInt(input.dataset.unit);
+      const qty = parseInt(input.value) || 0;
+      const sub = qty * unit;
+      document.querySelector(`.denom-subtotal[data-sub="${unit}"]`).textContent =
+        sub === 0 ? '¥0' : '¥' + fmt(sub);
+      calcTotal();
+    });
+  });
+
+  function calcTotal() {
+    let total = 0;
+    denomInputs.forEach(input => {
+      total += parseInt(input.dataset.unit) * (parseInt(input.value) || 0);
+    });
+    document.getElementById('grand-total').textContent = '¥' + fmt(total);
+    calcDiff();
+    return total;
+  }
+
+  function calcDiff() {
+    const actual = getActualTotal();
+    const ledgerVal = document.getElementById('ledger').value;
+    const banner = document.getElementById('diff-banner');
+    const labelEl = document.getElementById('diff-label-text');
+    const amountEl = document.getElementById('diff-amount-text');
+
+    if (ledgerVal === '') {
+      banner.className = 'waiting';
+      labelEl.textContent = '帳簿金額を入力してください';
+      amountEl.textContent = '—';
+      return;
+    }
+    const ledger = parseInt(ledgerVal) || 0;
+    const diff = actual - ledger;
+    if (diff === 0) {
+      banner.className = 'balanced';
+      labelEl.textContent = '✓ 一致しています';
+      amountEl.textContent = '¥0';
+    } else if (diff > 0) {
+      banner.className = 'surplus';
+      labelEl.textContent = '▲ 過剰（現金が多い）';
+      amountEl.textContent = '+¥' + fmt(diff);
+    } else {
+      banner.className = 'shortage';
+      labelEl.textContent = '▼ 不足（現金が少ない）';
+      amountEl.textContent = '-¥' + fmt(Math.abs(diff));
+    }
+  }
+
+  function getActualTotal() {
+    let total = 0;
+    denomInputs.forEach(input => {
+      total += parseInt(input.dataset.unit) * (parseInt(input.value) || 0);
+    });
+    return total;
+  }
+
+  // ---- 記録保存 ----
+  function saveRecord() {
+    const actual = getActualTotal();
+    const ledgerVal = document.getElementById('ledger').value;
+    const ledger = ledgerVal !== '' ? parseInt(ledgerVal) || 0 : null;
+    const diff = ledger !== null ? actual - ledger : null;
+
+    const denoms = {};
+    denomInputs.forEach(input => {
+      const qty = parseInt(input.value) || 0;
+      if (qty > 0) denoms[input.dataset.unit] = qty;
+    });
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('ja-JP', { year:'numeric', month:'2-digit', day:'2-digit' })
+      + ' ' + now.toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' });
+
+    const record = { date: dateStr, actual, ledger, diff, denoms };
+
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(record));
+    } catch(e) {}
+
+    renderHistory(record);
+    showToast('記録しました ✓');
+  }
+
+  function renderHistory(record) {
+    const sec = document.getElementById('history-section');
+    const card = document.getElementById('history-card');
+    sec.style.display = 'block';
+
+    // ステータス
+    let badgeClass = 'badge-balanced', badgeText = '一致';
+    let diffText = '¥0';
+    if (record.diff === null) {
+      badgeClass = ''; badgeText = '帳簿なし'; diffText = '—';
+    } else if (record.diff > 0) {
+      badgeClass = 'badge-surplus'; badgeText = '過剰';
+      diffText = '+¥' + fmt(record.diff);
+    } else if (record.diff < 0) {
+      badgeClass = 'badge-shortage'; badgeText = '不足';
+      diffText = '-¥' + fmt(Math.abs(record.diff));
+    }
+
+    // 券種内訳HTML
+    let denomRows = '';
+    DENOMS.forEach(d => {
+      if (record.denoms[d]) {
+        const qty = record.denoms[d];
+        const sub = d * qty;
+        denomRows += `<div class="hist-denom-row">
+          <span class="hd-name">${DENOM_NAMES[d]}</span>
+          <span class="hd-qty">${qty}枚</span>
+          <span class="hd-sub">¥${fmt(sub)}</span>
+        </div>`;
+      }
+    });
+    if (!denomRows) denomRows = '<div style="color:var(--sub);font-size:0.85rem;padding:6px 0">入力なし</div>';
+
+    card.innerHTML = `
+      <div class="history-header">
+        <span class="hist-date">${record.date}</span>
+        <span class="hist-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="history-body">
+        <div class="hist-total">¥${fmt(record.actual)}</div>
+        <div class="hist-meta">
+          <span>帳簿: ${record.ledger !== null ? '¥' + fmt(record.ledger) : '—'}</span>
+          <span>過不足: ${diffText}</span>
+        </div>
+      </div>
+      <div class="hist-detail-toggle" onclick="toggleDetail()">▼ 券種内訳を見る</div>
+      <div class="hist-detail" id="hist-detail">${denomRows}</div>
+    `;
+  }
+
+  function toggleDetail() {
+    const d = document.getElementById('hist-detail');
+    const btn = document.querySelector('.hist-detail-toggle');
+    const open = d.classList.toggle('open');
+    btn.textContent = open ? '▲ 券種内訳を閉じる' : '▼ 券種内訳を見る';
+  }
+
+  function resetAll() {
+    if (!confirm('入力内容をリセットしますか？')) return;
+    denomInputs.forEach(input => {
+      input.value = '';
+      document.querySelector(`.denom-subtotal[data-sub="${input.dataset.unit}"]`).textContent = '¥0';
+    });
+    document.getElementById('ledger').value = '';
+    document.getElementById('grand-total').textContent = '¥0';
+    const banner = document.getElementById('diff-banner');
+    banner.className = 'waiting';
+    document.getElementById('diff-label-text').textContent = '帳簿金額を入力してください';
+    document.getElementById('diff-amount-text').textContent = '—';
+  }
+
+  function fmt(n) { return n.toLocaleString('ja-JP'); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ページ読み込み時に前回記録を復元
+  (function loadHistory() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) renderHistory(JSON.parse(raw));
+    } catch(e) {}
+  })();
+</script>
+
+</body>
+</html>
